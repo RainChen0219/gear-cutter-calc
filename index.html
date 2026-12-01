@@ -558,6 +558,13 @@ input.invalid { border-color: var(--color-danger); background: var(--color-dange
   <div class="subtitle">内/外花键与齿轮 → 插齿刀选刀与成品刀参数</div>
   <details class="version-details">
     <summary>版本记录与修订日志（点击展开） <button type="button" onclick="event.preventDefault();openChangelog(true);" style="margin-left:8px;font-size:12px;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:2px 10px;cursor:pointer;">查看更新</button></summary>
+  <div class="subtitle"><b style="color:#1d4ed8;">【V1.2.3 · 内齿变位口径与齿顶厚可行性复核（2026-11-25）】</b>
+  <b>修复</b>：非 DIN 内齿（GB/T 1356 齿轮 / GB/T 3478 花键）大径、小径由“齿坯固定口径”改为“变位口径”——小径（齿顶）=d−2m(ha+x)、大径（齿根）=d+2m(hf−x)，x=0 时与旧公式完全相同；修复大负变位内齿大径偏小约 2m|x|、连锁导致刀坯/齿顶厚/干涉判据全部失真（z55/m1.4 实测大径 82.64 vs 旧算 80.5）。<br>
+  <b>修复</b>：非标改制卡片对定制刀（da0=null 走包络）报 TypeError；Polder 顶切判据修正内齿齿顶圆符号（减号口径 da2=d2−2m(haI+xi)），并区分名义几何变位与实际啮合变位 xMesh。<br>
+  <b>新增 / 拦截</b>：修复齿顶变尖二分边界缺陷（搜索下限 −0.3→−0.5），新增刀齿顶厚可行性检测——当“刀齿顶包络到工件大径”所需齿顶圆处齿顶厚为负（两侧渐开线齿顶交错）时，明确强警告“标准渐开线插齿刀无法加工，需变模数变压力角/齿顶凸角特殊设计”，不再静默输出物理不成立的刀。<br>
+  <div class="subtitle"><b style="color:#1d4ed8;">【V1.2.2 迭代补充 · 报价/裕量/碗形收敛（2026-11-24）】</b>
+  <b>新增</b>：插齿刀/滚刀报价卡（毛胚成本双公式：毛胚直径=成品外径×105%、高度×104%，体积π·(D/2)²·H×密度8.15，报价①=成本×2.2、②=成本×2.5；材料6542=100元/kg、M35=140元/kg，单价可编辑）；高级选项新增「临界裕量 Δ」（定制刀候选判据 z₂min+Δ，默认0保持零裕量临界现状）；小模数定制刀（d₀&lt;45）结构口径改锥柄（φ25/φ38，高度口径用锥柄总长L）。<br>
+  <b>收敛</b>：选刀全部收敛为碗形（用户拍板：盘形不做）——移除盘形小档遍历、DIN盘形档、φ160/200定制盘形兜底与盘形折叠块；锥柄φ25/38保留（小内径工件物理必需）。<br>
   <div class="subtitle"><b style="color:#1d4ed8;">【V1.2.1 · 滚刀修复与测量反推（2026-11-19）】</b>
   <b>修复 / 优化</b>：滚刀齿根高 hf₀ 补顶隙档，全齿高恢复 2.5m（原缺顶隙档致 2.25m，与 GB/T 6083 标准滚刀不符）；螺旋升角 γ 改精确定义 tanγ=mn·z₀/d₀ 用 atan（原 asin 在参数异常时静默失效）；滚刀配对改按标准号判定（GB/T 3478.1 / DIN 5480）；滚刀模式接入测量反推——分圆弧齿厚 s／跨棒距 M／公法线 Wk 任一输入即反推实际变位 x₁，跨齿数 k 优先用户输入。<br>
   <b>新增 / 拦截</b>：齿廓系数异常（ha*≤0、c*&lt;0）与滚刀外径过小（da₀≤2ha₀）时提示并停止计算；螺旋升角 γ&gt;5°、前角≠0、M/Dp 几何不自洽时明确提示不再静默。<br>
@@ -585,6 +592,7 @@ input.invalid { border-color: var(--color-danger); background: var(--color-dange
   <div class="ocr-upload-bar" id="ocrUploadBar">
     <div class="ocr-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
       <span>拍照识图自动填写（识别后请逐字段核对采纳）</span>
+      <span style="display:inline-block;flex-shrink:0;font-size:12px;font-weight:600;color:#b45309;background:#fef3c7;border:1px solid #fcd34d;border-radius:999px;padding:2px 10px;letter-spacing:0.5px;">Beta 测试版</span>
     </div>
     <div class="ocr-row">
       <input type="file" id="ocrCameraInput" class="ocr-hidden-input" accept="image/*" capture="environment">
@@ -874,6 +882,23 @@ input.invalid { border-color: var(--color-danger); background: var(--color-dange
       <input type="number" id="tipChamferC" placeholder="如 0.4" step="any" inputmode="decimal">
     </div>
   </div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label><input type="checkbox" id="chamferNone" style="width:auto;margin-right:4px;">无倒角 <span class="opt">（图纸无齿顶修形时勾选）</span></label>
+    </div>
+    <div class="form-group">
+      <label for="chamferBeta">倒角角度 β <span class="unit-tag">°</span> <span class="opt">（相对齿向/端面）</span><span class="help-tip" tabindex="0" title="倒角面相对齿向（端面圆周展开方向）的夹角；与宽W/高H满足 tanβ=H/W，给二算一。">?</span></label>
+      <input type="number" id="chamferBeta" placeholder="如 35" step="any" inputmode="decimal">
+    </div>
+    <div class="form-group">
+      <label for="chamferW">倒角宽度 W <span class="unit-tag">mm</span> <span class="opt">（沿齿向/端面圆周展开）</span><span class="help-tip" tabindex="0" title="倒角沿齿向的宽度（用例六图纸标宽0.4）；与角度β/高H满足 tanβ=H/W。">?</span></label>
+      <input type="number" id="chamferW" placeholder="如 0.4" step="any" inputmode="decimal">
+    </div>
+    <div class="form-group">
+      <label for="chamferH">倒角高度 H <span class="unit-tag">mm</span> <span class="opt">（径向高，即旧倒角深c）</span><span class="help-tip" tabindex="0" title="倒角径向高度（与旧tipChamferC同口径）；与角度β/宽W满足 tanβ=H/W。">?</span></label>
+      <input type="number" id="chamferH" placeholder="如 0.4" step="any" inputmode="decimal">
+    </div>
+  </div>
     </fieldset>
 
     <fieldset class="input-group">
@@ -1139,6 +1164,10 @@ input.invalid { border-color: var(--color-danger); background: var(--color-dange
       <label for="s0Front">刀具前端面齿厚 s₀ <span class="unit-tag">mm</span> <span class="opt">（选填，填后精确反推x₀）</span><span class="help-tip" tabindex="0" title="插齿刀前端面上的齿厚，填入可精确反推 x₀。">?</span></label>
       <input type="number" id="s0Front" placeholder="图纸前端面齿厚，如14.32" step="any" inputmode="decimal">
     </div>
+    <div class="form-group">
+      <label for="customMarginDelta">临界裕量 Δ <span class="opt">（齿数，默认0）</span><span class="help-tip" tabindex="0" title="定制刀候选判据 z₂min 额外加 Δ 齿：默认0保持零裕量临界可加工现状；Δ≥1 更保守（排除 z₁=z₂min 的临界档），仅作用于定制刀候选，标准档表值不叠加。">?</span></label>
+      <input type="number" id="customMarginDelta" placeholder="0" step="1" min="0" max="10" inputmode="numeric">
+    </div>
   </div>
     </fieldset>
 
@@ -1377,6 +1406,35 @@ input.invalid { border-color: var(--color-danger); background: var(--color-dange
           <div class="param-item" style="grid-column:1/-1;"><div class="param-name">精度等级</div><div class="param-value" id="hobbody_grade"></div></div>
         </div>
       </div>
+
+      <div class="result-card recommend" id="hobQuoteCard" style="display:none;">
+        <h3>滚刀报价（毛胚成本 × 系数）</h3>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="form-group">
+            <label for="quoteMatHob">材料 <span class="opt">（毛胚材质）</span></label>
+            <select id="quoteMatHob">
+              <option value="6542">6542 / M2（100元/kg）</option>
+              <option value="M35">M35（140元/kg）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="quotePriceHob">材料单价 <span class="unit-tag">元/kg</span> <span class="opt">（默认按牌号，可改）</span></label>
+            <input type="number" id="quotePriceHob" placeholder="100" step="any" inputmode="decimal">
+          </div>
+        </div>
+        <div class="params-grid">
+          <div class="param-item"><div class="param-name">成品外径（da₀）</div><div class="param-value" id="hobQuoteDa0"></div></div>
+          <div class="param-item"><div class="param-name">成品全长（L）</div><div class="param-value" id="hobQuoteL"></div></div>
+          <div class="param-item"><div class="param-name">毛胚直径 × 高度（105% × 104%）</div><div class="param-value" id="hobQuoteBlank"></div></div>
+          <div class="param-item"><div class="param-name">毛胚质量</div><div class="param-value" id="hobQuoteMass"></div></div>
+          <div class="param-item"><div class="param-name">材料成本</div><div class="param-value" id="hobQuoteCost"></div></div>
+          <div class="param-item"><div class="param-name">报价①（成本×2.2）</div><div class="param-value" id="hobQuoteP1" style="font-weight:700;color:#1d4ed8;"></div></div>
+          <div class="param-item" style="grid-column:1/-1;"><div class="param-name">报价②（成本×2.5）</div><div class="param-value" id="hobQuoteP2" style="font-weight:700;color:#b91c1c;"></div></div>
+        </div>
+        <div class="tip" style="margin-top:8px;font-size:12px;color:#9ca3af;">
+          口径：毛胚直径=成品外径×105%，毛胚高度=成品全长×104%；体积 π·(D/2)²·H；质量=体积×密度8.15g/cm³；成本=质量×单价；报价=成本×2.2 / ×2.5。滚刀高度取全长L；供参考核价，不含加工费/涂层/热处理，以实际报价为准。
+        </div>
+      </div>
     </div>
 
     <div class="summary-strip" id="summaryStrip" style="display:none;">
@@ -1450,6 +1508,35 @@ input.invalid { border-color: var(--color-danger); background: var(--color-dange
     <div class="result-card">
       <h3>选档说明</h3>
       <div class="tip" id="selectTip"></div>
+    </div>
+
+    <div class="result-card recommend" id="shaperQuoteCard" style="display:none;">
+      <h3>插齿刀报价（毛胚成本 × 系数）</h3>
+      <div class="form-grid" style="margin-bottom:10px;">
+        <div class="form-group">
+          <label for="quoteMatShaper">材料 <span class="opt">（毛胚材质）</span></label>
+          <select id="quoteMatShaper">
+            <option value="6542">6542 / M2（100元/kg）</option>
+            <option value="M35">M35（140元/kg）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="quotePriceShaper">材料单价 <span class="unit-tag">元/kg</span> <span class="opt">（默认按牌号，可改）</span></label>
+          <input type="number" id="quotePriceShaper" placeholder="100" step="any" inputmode="decimal">
+        </div>
+      </div>
+      <div class="params-grid">
+        <div class="param-item"><div class="param-name">成品外径（da₀）</div><div class="param-value" id="quoteDa0"></div></div>
+        <div class="param-item"><div class="param-name">成品高度（B/L）</div><div class="param-value" id="quoteH"></div></div>
+        <div class="param-item"><div class="param-name">毛胚直径 × 高度（105% × 104%）</div><div class="param-value" id="quoteBlank"></div></div>
+        <div class="param-item"><div class="param-name">毛胚质量</div><div class="param-value" id="quoteMass"></div></div>
+        <div class="param-item"><div class="param-name">材料成本</div><div class="param-value" id="quoteCost"></div></div>
+        <div class="param-item"><div class="param-name">报价①（成本×2.2）</div><div class="param-value" id="quoteP1" style="font-weight:700;color:#1d4ed8;"></div></div>
+        <div class="param-item" style="grid-column:1/-1;"><div class="param-name">报价②（成本×2.5）</div><div class="param-value" id="quoteP2" style="font-weight:700;color:#b91c1c;"></div></div>
+      </div>
+      <div class="tip" style="margin-top:8px;font-size:12px;color:#9ca3af;">
+        口径：毛胚直径=成品外径×105%，毛胚高度=成品高度×104%；体积 π·(D/2)²·H；质量=体积×密度8.15g/cm³；成本=质量×单价；报价=成本×2.2 / ×2.5。插齿刀高度取总厚B（锥柄取总长L）；供参考核价，不含加工费/涂层/热处理，以实际报价为准。
+      </div>
     </div>
 
     <div class="result-card" id="meshCard" style="display:none;">
@@ -1584,7 +1671,7 @@ input.invalid { border-color: var(--color-danger); background: var(--color-dange
     </div>
   </div>
   <div class="page-footer">
-    配刀参数 · 插齿刀选刀与成品刀参数 v1.2.1 · 本工具全部计算在本地浏览器完成，不上传任何数据；结果仅供工程师选型参考，正式刀坯参数请与刀具厂汇签确认。<br>
+    配刀参数 · 插齿刀选刀与成品刀参数 v1.2.3 · 本工具全部计算在本地浏览器完成，不上传任何数据；结果仅供工程师选型参考，正式刀坯参数请与刀具厂汇签确认。<br>
     <span style="color:#b45309;">农历九月十九，以此为始，愿本工具为齿轮刀具从业者省去几分计算的繁琐。</span>
   </div>
 </div>
@@ -2056,6 +2143,82 @@ function trimTabLinear(T, z0) {
   for (let i=0;i<ks.length-1;i++){ const a=ks[i],b=ks[i+1]; if(z0>=a&&z0<=b) return T[a]+(z0-a)*(T[b]-T[a])/(b-a); }
   return T[ks[ks.length-1]];
 }
+
+// ============================================================
+// Polder 1969 overcut（径向切入顶切/trimming）通用判据 —— 第一性原理推导
+// 参考文献：J.W. Polder, "Overcut, a new theory for tip interference in internal gears",
+//           Journal of Mechanical Engineering Science, 11(6): 583-591, 1969.（原文 PDF 已核对方程排版）
+// 物理模型：装配干涉(T判据，论文方程2)只约束 a≥(rb2−rb1) 的啮合段；而内齿插齿加工是纯径向
+//           切入（从 a=ra2−ra1 起径向推进到工作中心距，全程无展成转动）。overcut 发生在
+//           a<(rb2−rb1) 的切入早期：刀齿顶圆与工件齿顶圆在径向推进中于 aI=√((ra2²−ra1²)·(r2²−r1²)/(r2²−r1²))
+//           处相遇并穿透（论文方程29~31）。因此手册 z2min 比装配干涉判据严格，且与刀具
+//           齿顶高(da0/正变位 x0)强相关——这正是本判据按 da0 逐点计算的原因。
+// 判据（论文方程34）：工作中心距 a' > a_neutr（overcut 极限中心距）则全程无顶切。
+// a_neutr（论文方程31，含修正 cosα 因子）：
+//   INV(a_neutr/dm) = z2/(z2−z1)·[arccos((d2/da2)·√((da2²−da1²)/(d2²−d1²))) + INV(da2/d2)]
+//                   − z1/(z2−z1)·[arccos((d1/da1)·√((da2²−da1²)/(d2²−d1²))) + INV(da1/d1)]
+// 其中 INV(Q)=inv[arccos(cosα/Q)]（论文方程32，输出度），a_neutr = dm·cosα / cos(αN)，
+//       dm=m(z2−z1)/2，d1=m·z1，da1=2·rac（刀实际齿顶圆，含正变位），da2=d2−2m(haI−xi)。
+// 本函数返回连续临界 z2min（未取整、未加裕量），调用方按需 ceil 并与手册表取 max 双保险。
+// 验证：手册 14038 表 x2=0 列全量 41 行复算——x0≤0.105 档与手册值精确吻合（差 0）；
+//       x0 较大档 Polder 判据偏宽松 0~4 齿（手册表含工程裕量），故集成时须与表值取 max。
+// 注意：判据对任意压力角 α 通用（cosα 参数化）；工件为内齿（z2>z1）。
+function polderOvercutZ2min(m, z0, x0, rac, alphaDeg, haI, xi, xMesh) {
+  const deg = Math.PI / 180;
+  const al = alphaDeg * deg;
+  if (xi === undefined || xi === null || isNaN(xi)) xi = 0;
+  if (haI === undefined || haI === null || isNaN(haI)) haI = 1;
+  // 啮合变位（决定实际工作中心距）：变位制带侧隙时，工件齿顶圆由名义几何变位 xi 决定，
+  // 而实际工作中心距由成品齿厚变位 xMesh 决定，两者可能不同。未单独提供时默认等于 xi（向后兼容）。
+  if (xMesh === undefined || xMesh === null || isNaN(xMesh)) xMesh = xi;
+  const zc = z0;
+  // INV(Q)：论文方程32（无量纲直径比 Q，输出单位为度）
+  function INVdeg(Q) {
+    const t = Math.acos(Math.min(1, Math.max(-1, Math.cos(al) / Q)));
+    return (360 / (2 * Math.PI)) * (Math.tan(t) - t);
+  }
+  // 二分反解 inv(α)=v → α（度）
+  function invToAlphaDeg(v) {
+    let lo = 1e-3, hi = 88;
+    for (let i = 0; i < 120; i++) {
+      const mid = (lo + hi) / 2;
+      const fm = Math.tan(mid * deg) - mid * deg;
+      if (fm < v) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+  // a_neutr（论文方程31，修正版）
+  function aNeutr(zi) {
+    const d1 = m * zc, d2 = m * zi;
+    // 内齿齿顶圆（小径）：本工具全程采用减号口径（x 为负=齿增厚、齿槽变窄），
+    // 与下方 aPrime 啮合方程及 designShaperInternal 同一符号体系，故 da2=d2−2m(haI+xi)。
+    // （ISO 正号口径才写作 da2=d2−2m(haI−xIso)；两口径 xIso=−xi，代入后等价。xi=0 时两式相同。）
+    const da1 = 2 * rac, da2 = d2 - 2 * m * (haI + xi);
+    const dm = m * (zi - zc) / 2;
+    const sT = Math.sqrt(Math.max(0, (da2 * da2 - da1 * da1) / (d2 * d2 - d1 * d1)));
+    const t1 = Math.acos(Math.min(1, Math.max(-1, (d1 / da1) * sT)));
+    const t2 = Math.acos(Math.min(1, Math.max(-1, (d2 / da2) * sT)));
+    const invAn = (zi / (zi - zc)) * (t2 * (180 / Math.PI) + INVdeg(da2 / d2))
+                - (zc / (zi - zc)) * (t1 * (180 / Math.PI) + INVdeg(da1 / d1));
+    const v = invAn * (2 * Math.PI / 360);
+    const aN = invToAlphaDeg(v);
+    return dm * Math.cos(al) / Math.cos(aN * deg);
+  }
+  // 无侧隙工作中心距 a'（论文方程19：invα'=invα+2(xMesh−x0)tanα/(zi−zc)，a'=(rb2−rb1)/cosα'）
+  function aPrime(zi) {
+    const rb1 = m * zc / 2 * Math.cos(al), rb2 = m * zi / 2 * Math.cos(al);
+    const invAp = Math.tan(al) - al + 2 * (xMesh - x0) * Math.tan(al) / (zi - zc);
+    const ap = invToAlphaDeg(invAp);
+    return (rb2 - rb1) / Math.cos(ap * deg);
+  }
+  // 二分连续临界：a' > a_neutr 的最小 zi
+  let lo = zc + 1, hi = zc + 200;
+  for (let i = 0; i < 80; i++) {
+    const mid = (lo + hi) / 2;
+    if (aPrime(mid) > aNeutr(mid)) hi = mid; else lo = mid;
+  }
+  return (lo + hi) / 2;
+}
 // 通用：按 z0、实际 x0 求内齿径向进给顶切 z2min（用于非标/定制刀，含 +1 安全裕量）。
 // 标准新刀是同 z0 下齿顶最高、最易顶切的状态，故对定制刀（常磨矮齿顶 da0 更小）此值偏保守、不会漏判。
 function radialZ2minByZ0(z0, x0) {
@@ -2257,11 +2420,9 @@ function findStandardOptions(m, isInternal, alphaDeg, standardNo, profileModifie
     const mTable = table[nominal];
     if (mTable[stdM]) {
       const opt = mTable[stdM];
-      // v0.29C 用例5修正：内齿大工件（m≥6）保留 φ160/φ200 盘形标准现货刀（GB/T 6081 Ⅰ型盘形，
-      // 公称直径75~200），作为刚性/效率/装夹备选；默认仍推荐 φ125 碗形（见 best 选档）。
-      // 仅小工件（φ160 盘形刀体积过大、内孔空间不足且无必要）时不主动推荐大盘形——但仍列出，
-      // 由可行性（z0<z、径向进给顶切）和用户加工场景决定，不再一律跳过。
-      // （旧逻辑"内齿跳过所有盘形刀"会导致 m10 大内齿无任何标准档、best=null 渲染卡死，已废。）
+      // v1.2.2 批次4·碗形收敛（用户拍板：全部工件均做碗形，盘形不做）：
+      //   跳过一切盘形档（φ160/φ200 等），仅保留锥柄与碗形；DISK_EXTRA/DIN盘形/定制盘形兜底分支已同步移除。
+      if (opt.type === 'disk') continue;
       // needDa0=d0+2×ha0*m（ha0按标准号：20°齿轮1.25，30°花键DIN0.65/GB0.775；
       // 25°粗齿距FullDepth=1.25/FullFillet=1.30/细齿距1003=1.2；25°无标准非标外花键保留0.9）
       let ha0Coeff;
@@ -2317,45 +2478,8 @@ function findStandardOptions(m, isInternal, alphaDeg, standardNo, profileModifie
     }
   }
   // ============================================================
-  // Ⅰ型盘形【小档】φ75/100/125（GB/T 6081 表1~表3）：遍历 DISK_EXTRA_TABLE 补入盘形候选
-  // 仅 20°/25°（非30°）；φ160/200 已在 SHAPER_TABLE，小档盘形 SHAPER_TABLE 缺失，此处补全。
-  // 盘形与碗形是不同结构/夹持/成本，即使 z0/d0 相同也都保留（同盘形内去重）。
-  if (!is30) {
-    for (const dNom of Object.keys(DISK_EXTRA_TABLE)) {
-      const dMTable = DISK_EXTRA_TABLE[dNom];
-      if (dMTable[stdM]) {
-        const dOpt = dMTable[stdM];
-        const d0New = m * dOpt.z0;
-        const _ha0Disk = 1.25;  // 20°/25° 盘形齿顶高系数基准
-        const needDa0 = d0New + 2 * _ha0Disk * m;
-        const da0Diff = needDa0 - dOpt.da0;
-        const dup = options.some(o => o.type === 'disk' && o.z0 === dOpt.z0 && Math.abs(o.d0 - d0New) < 0.1);
-        if (dup) continue;
-        options.push({
-          nominal: parseFloat(dNom),
-          z0: dOpt.z0,
-          d0: d0New,
-          da0: dOpt.da0,
-          db0: null,
-          ha0: null,
-          needDa0: needDa0,
-          blankShort: isInternal && da0Diff > 0.5,
-          blankLevel: !isInternal
-            ? 'ok'
-            : (da0Diff <= 0.5 ? 'ok' : (da0Diff < 3 ? 'minor' : (da0Diff <= 8 ? 'warn' : 'severe'))),
-          z2minOfficial: null,
-          z2minSource: isInternal ? 'trimming' : null,
-          type: 'disk',
-          isNonStandard: isNonStandard,
-          stdM: stdM,
-          alpha: alphaDeg,
-          tableLabel: 'CN20',
-          stdBlank: false,
-        });
-      }
-    }
-  }
-  // ============================================================
+  // v1.2.2 批次4·碗形收敛：Ⅰ型盘形小档遍历已移除（用户拍板：盘形不做，全部碗形）
+  // 20°/25° 内齿大模数（m>φ125碗形标准上限）：在 φ125 碗形刀坯上生成【定制/改制碗形档】
   // 20°/25° 内齿大模数（m>φ125碗形标准上限）：在 φ125 碗形刀坯上生成【定制/改制碗形档】
   // 权威依据：GB/T 6081-2001 Ⅱ型碗形 φ125 标准仅覆盖 m4~m8（z31~z16），现货改制到 m9.5(z14)；
   //   m≥10 时无标准碗形，但 φ125 碗形刀坯仍可改制（真实设计图用例5：m10 z51 内齿→碗形 z13 d0=130，
@@ -2430,77 +2554,87 @@ function findStandardOptions(m, isInternal, alphaDeg, standardNo, profileModifie
       }
     }
   }
-  // DIN 5480 盘形刀：仅在选 DIN 5480 时列出（如用例4 盘形 z16/d0=128）。
-  // 默认推荐只在碗形内选最大可行（方案B优化版），盘形 φ160/φ200 不参与默认 best。
-  if (is30 && standardNo === 'DIN 5480') {
-    for (const row of DIN5480_DISK_TABLE) {
-      if (Math.abs(row.m - stdM) < 0.001) {
-        // 去重仅在同形态（盘形）内进行；碗形与盘形是不同结构/夹持/成本，即使 z0/d0 相同也都保留
-        const dup = options.some(o => o.type === 'disk' && o.z0 === row.z0 && Math.abs(o.d0 - row.d0) < 0.1);
-        if (dup) continue;
-        const nominalD = row.d0 >= 115 ? 125 : row.d0 >= 90 ? 100 : row.d0 >= 65 ? 75 : row.d0 >= 45 ? 50 : 38;
-        options.push({
-          nominal: nominalD,
-          z0: row.z0,
-          d0: row.d0,
-          da0: row.d0 + 2 * 0.65 * row.m,
-          db0: null,
-          ha0: 0.65,
-          z2minOfficial: null,
-          type: 'disk',
-          bore: row.d3 || 31.743,
-          isNonStandard: isNonStandard,
-          stdM: stdM,
-          alpha: alphaDeg,
-          tableLabel: 'DIN',
-          foreign: false,
-          // DIN5480盘形刀：现货目录仅给d0/d3结构尺寸，da0须按工件齿根包络定制（如用例4），走包络
-          stdBlank: false,
-        });
-      }
-    }
-  }
-  // ============================================================
-  // 非30°（20°/25°）：盘形 φ160/φ200【定制兜底】
-  // 当模数在该档可改制范围内、但 SHAPER_TABLE 无精确键（如 m9.5：φ160 键为6/7/8/9/10、
-  // φ200 键为8/9/10/11/12，均无9.5）时，按 z0=round(标称/m) 生成定制盘形（刀坯走包络，不固定）。
-  // 物理已验证：m9.5→φ160 z17/d161.5、φ200 z21/d199.5，外齿 x0 区间[-0.3,1.5] 均可行。
-  // 标准模数（如 m9）时 z0 与标准键一致，去重跳过。
-  if (!is30) {
-    const diskCustomRanges = [
-      { nom: 160, mLo: 6, mHi: 10 },
-      { nom: 200, mLo: 8, mHi: 12 }
-    ];
-    for (const dr of diskCustomRanges) {
-      if (m >= dr.mLo - 1e-9 && m <= dr.mHi + 1e-9) {
-        const z0c = Math.round(dr.nom / m);
-        const d0c = m * z0c;
-        const dup = options.some(o => o.type === 'disk' && o.nominal === dr.nom && Math.abs(o.z0 - z0c) < 0.1);
-        if (dup) continue;
-        options.push({
-          nominal: dr.nom,
-          z0: z0c,
-          d0: d0c,
-          da0: null,
-          db0: null,
-          ha0: null,
-          needDa0: null,
-          blankShort: false,
-          blankLevel: 'ok',
-          z2minOfficial: null,
-          z2minSource: null,
-          type: 'disk',
-          isCustom: true,
-          stdBlank: false,
-          isNonStandard: isNonStandard,
-          stdM: stdM,
-          alpha: alphaDeg,
-          tableLabel: tableLabel,
-        });
-      }
-    }
-  }
+  // v1.2.2 批次4·碗形收敛：DIN 5480 盘形刀段已移除（用户拍板：盘形不做，全部碗形）。
   return options;
+}
+
+// ============================================================
+// v1.2.2 定制刀主导：基于工件几何直接生成最优定制插齿刀（内齿 20°/25°）
+// 不依赖现货档；z0 取"不径向顶切"前提下的最大整数（TRIM 原始临界，不强制 +1，支持零裕量）。
+// 刀坯走包络（da0 不固定）；现货标准刀在主流程保留为并列备选。
+function buildCustomShaper(m, z1, isInternal, alphaDeg, isNonStandard, stdM, marginDelta, wpX, xEff) {
+  if (!isInternal) return null;                          // 外齿维持现有标准档逻辑
+  if (Math.abs(alphaDeg - 30) < 0.01) return null;      // 30°花键维持现有标准档逻辑
+  if (m > 9.5) return null;   // m10~12 大模数走 findStandardOptions 成熟的 φ125 刀坯改制分支（z0=round(125/m)）
+  marginDelta = (marginDelta === undefined || marginDelta === null || isNaN(marginDelta)) ? 0 : Number(marginDelta);
+  // 工件名义几何变位（减号口径，决定工件齿顶圆/小径）：定制刀候选 overcut 判据的 aNeutr 须计入，
+  // 不能写死 0，否则带变位内齿的 z2min 口径不完整。
+  wpX = (wpX === undefined || wpX === null || isNaN(wpX)) ? 0 : Number(wpX);
+  // 工件实际啮合变位（成品齿厚反推，决定实际工作中心距 aPrime）；未单独提供时默认等于名义 wpX。
+  xEff = (xEff === undefined || xEff === null || isNaN(xEff)) ? wpX : Number(xEff);
+  // z0 物理上限：φ125 碗形实际分圆可略超名义 125（d0=126/128/133，标准档已验证），
+  // 故上限取标准 φ125 碗形档实际 z0（而非 floor(125/m) 的 d0≤125 名义约束），且内齿刀齿数须小于工件齿数
+  const _cup125Z0 = (SHAPER_TABLE[125] && SHAPER_TABLE[125][m] && SHAPER_TABLE[125][m].type === 'cup')
+    ? SHAPER_TABLE[125][m].z0 : Math.floor(125 / m);
+  const z0Cap = Math.max(Math.floor(125 / m), _cup125Z0);
+  const z0Max = Math.min(z0Cap, z1 - 1);
+  // 从大到小找满足 z1 >= 原始临界+可配置裕量（不 round+1）的最大 z0；x0 基准取 0，render 时再包络定 x0
+  for (let z0 = z0Max; z0 >= 10; z0--) {
+    // 候选判据双保险：KHK x0=0 表 + Polder 1969 overcut 判据（x0=0、ha0*=1.25 新刀）取 max，
+    // 再叠加用户可配置临界裕量 Δ（默认0保持零裕量临界现状；Δ≥1 更保守，排除 z1=z2crit 的临界档）
+    const z2crit = Math.max(
+      Math.round(trimTabLinear(TRIM_T1, z0)),
+      Math.ceil(polderOvercutZ2min(m, z0, 0, m * (z0 / 2 + 1.25), alphaDeg, 1, wpX, xEff))
+    ) + marginDelta;
+    if (z1 >= z2crit) {
+      const d0 = m * z0;
+      // 结构口径：d0≥45 圆整到碗形档（50/75/100/125）；d0<45 为小刀，碗形 φ50 装不下小内孔，
+      // 物理上须走锥柄结构（SHAPER_STRUCTURE_CONE φ25/φ38），type='cone'，高度口径用锥柄总长 L。
+      const isSmall = d0 < 45;
+      const nominal = d0 >= 115 ? 125 : d0 >= 90 ? 100 : d0 >= 65 ? 75 : d0 >= 45 ? 50 : (d0 >= 32 ? 38 : 25);
+      return {
+        nominal, z0, d0,
+        da0: null,                                       // 定制刀坯走包络，不固定
+        db0: null, ha0: null,
+        needDa0: d0 + 2 * 1.25 * m,
+        blankShort: false, blankLevel: 'ok',
+        z2minOfficial: z2crit,
+        z2minSource: 'trimming',
+        type: isSmall ? 'cone' : 'cup',
+        isCustom: true,
+        stdBlank: false,
+        customZeroMargin: (z1 === z2crit),
+        isNonStandard, stdM, alpha: alphaDeg, tableLabel: 'CN20'
+      };
+    }
+  }
+  return null;
+}
+
+// 倒角三参数校验：W=沿齿向(端面圆周展开)宽，H=径向高，β=倒角面相对齿向(端面)夹角，tanβ=H/W。
+// 给二算一、冲突报错；不静默。
+function resolveChamfer(c) {
+  const deg = Math.PI / 180;
+  const has = v => v !== null && v !== undefined && v !== '';
+  const n = [has(c.beta), has(c.W), has(c.H)].filter(Boolean).length;
+  if (n < 2) return { ok: false, error: '至少输入角度/宽/高中的两个参数' };
+  let { beta, W, H } = c;
+  if (!has(H)) H = W * Math.tan(beta * deg);
+  else if (!has(W)) W = H / Math.tan(beta * deg);
+  else if (!has(beta)) beta = Math.atan(H / W) / deg;
+  else if (Math.abs(H - W * Math.tan(beta * deg)) > 1e-6)
+    return { ok: false, error: '倒角三参数冲突：H 应等于 W·tanβ' };
+  return { ok: true, beta, W, H };
+}
+
+// 倒角刃基圆校验：rb 必须由 correctedProfileAngle 输出（修正齿形角对应实际基圆），单一数据源。
+function checkChamferEdge(rb, edgeRadius) {
+  if (edgeRadius >= rb) return { belowBase: false };
+  return {
+    belowBase: true,
+    gap: rb - edgeRadius,
+    reason: '倒角刃落基圆以下，渐开线计算失效，需调整角度/齿顶并向用户说明'
+  };
 }
 
 // 渐开线函数 inv(α) = tan(α) - α（α用弧度）
@@ -3014,14 +3148,28 @@ function shaperX0Range(m, z1, alphaDeg, sWork, DfRoot, z0, ra2) {
   // 许用最小齿顶厚：以 GB/T 6081 标准刀实际齿顶厚为锚（小模数绝对下限约0.4mm，
   // 中大模数约0.15m）；旧华侨大学二次公式系 m7/α15° 特定场景拟合，外推小模数过保守（m1误得0.59），已弃用
   const saMin = Math.max(0.35, 0.15 * m);
-  // X0max-1：齿顶变尖（二分，齿顶厚=许用最小值）
-  let lo = -0.3, hi = 0.95;
-  for (let i = 0; i < 90; i++) {
-    const mid = (lo + hi) / 2;
-    const g = geom(mid);
-    if (saFor(mid, g.da) > saMin) lo = mid; else hi = mid;
+  // X0max-1：齿顶变尖（齿顶厚=许用最小值）。
+  // 搜索下限取插齿刀前端面变位的物理下限 X0_LO_SEARCH=-0.5（与下方 x0min 顶切二分 lo 一致，
+  // 旧刀磨到极限约 x0=-0.5；旧版固定 lo=-0.3，深齿根/大负变位内齿在 x0=-0.3 处齿顶厚已为负，
+  // 二分无法探索更负区域，会误把无解临界停在 -0.3）。
+  // 先在最有利（齿顶厚最大）的物理下限 x0=-0.5 处探测：若仍不足许用值，说明在“刀齿顶包络到
+  // 工件大径”约束下没有任何可行 x0，标记 tipFeasible=false（齿顶交错，需特殊刀具，见成都工具所方法）。
+  const X0_LO_SEARCH = -0.5, X0_HI_SEARCH = 0.95;
+  let tipFeasible = true;
+  let x0maxTip;
+  const gLo = geom(X0_LO_SEARCH);
+  if (!(gLo.da > m * z0 * cosA) || saFor(X0_LO_SEARCH, gLo.da) < saMin) {
+    tipFeasible = false;
+    x0maxTip = X0_LO_SEARCH;
+  } else {
+    let lo = X0_LO_SEARCH, hi = X0_HI_SEARCH;
+    for (let i = 0; i < 90; i++) {
+      const mid = (lo + hi) / 2;
+      const g = geom(mid);
+      if (g.da > m * z0 * cosA && saFor(mid, g.da) > saMin) lo = mid; else hi = mid;
+    }
+    x0maxTip = (lo + hi) / 2;
   }
-  const x0maxTip = (lo + hi) / 2;
   // X0max-2：负啮合角 x0 < x1 + (z1-z0)·inv(α)/(2tan)
   const x0maxNeg = x1 + (z1 - z0) * inv(alphaDeg) / (2 * tanA) - 0.002;
   const x0max = Math.min(x0maxTip, x0maxNeg);
@@ -3036,22 +3184,31 @@ function shaperX0Range(m, z1, alphaDeg, sWork, DfRoot, z0, ra2) {
     const rhs = z0 * tanA - 4 * (ha3 - x0) / (sinA * sinA);
     return lhs >= rhs;
   }
-  lo = -0.5; hi = x0max;
-  for (let i = 0; i < 90; i++) {
-    const mid = (lo + hi) / 2;
-    if (noTopCut(mid)) hi = mid; else lo = mid;
+  let x0min;
+  if (!tipFeasible) {
+    // 齿顶厚在整个可探索范围无解：x0 可行域为空，顶切下限不再参与（主流程按 tipFeasible 强警告）
+    x0min = X0_LO_SEARCH;
+  } else {
+    lo = -0.5; hi = x0max;
+    for (let i = 0; i < 90; i++) {
+      const mid = (lo + hi) / 2;
+      if (noTopCut(mid)) hi = mid; else lo = mid;
+    }
+    x0min = (lo + hi) / 2;
   }
-  let x0min = (lo + hi) / 2;
   // 工程默认：新刀前端面取 0.25（行业常用中等正变位，兼顾寿命与齿顶强度），钳制到许用区间。
   // 依据：真实定制刀实际 x₀=0.08~0.30（案例1=0.30、案例2=0.30、案例3=0.15、案例4=0.08、案例5=0.24）；
   // x₀ 是刀具设计自由度，由刀坯/前端面齿厚反推、不能从工件精确预测。旧逻辑"让刀齿顶厚=0.75m"二分，
   // 对短齿用例5误得 x₀=0.69、刀坯156.7（设计图实际 x₀=0.24、刀坯146.70，偏大10mm），已弃用。
   // 与外齿 shaperX0RangeExternal 的 clamp(0.25) 同口径。
-  let x0rec = Math.max(x0min + 0.02, Math.min(x0max - 0.02, 0.25));
+  let x0rec = tipFeasible
+    ? Math.max(x0min + 0.02, Math.min(x0max - 0.02, 0.25))
+    : X0_LO_SEARCH;
   const gRec = geom(x0rec);
   return {
     x1, x0min, x0max, x0rec,
     saMin,
+    tipFeasible,
     saRec: saFor(x0rec, gRec.da),
     daRec: gRec.da, aRec: gRec.a, apRec: gRec.ap
   };
@@ -3229,12 +3386,14 @@ function spline30MinTeeth(nominal, stdM, z0, da0, db0, ha0) {
 }
 
 // 校验某档是否可用于加工当前工件
-function checkFeasibility(opt, z, isInternal, alphaDeg, wpX) {
+function checkFeasibility(opt, z, isInternal, alphaDeg, wpX, xMesh) {
   const reasons = [];
   let feasible = true;
   const is30 = Math.abs(alphaDeg - 30) < 0.01;
   if (wpX === undefined || wpX === null || isNaN(wpX)) wpX = 0;
-  
+  // 实际啮合变位（成品齿厚反推，决定工作中心距 aPrime）；未提供时默认等于名义 wpX（向后兼容）。
+  if (xMesh === undefined || xMesh === null || isNaN(xMesh)) xMesh = wpX;
+
   if (isInternal) {
     // 内齿轮：z0必须小于z
     if (opt.z0 >= z) {
@@ -3263,14 +3422,36 @@ function checkFeasibility(opt, z, isInternal, alphaDeg, wpX) {
       let z2min = (opt.z2minOfficial !== null && opt.z2minOfficial !== undefined)
         ? opt.z2minOfficial
         : null;
+      // Polder 判据实际模数：d0/z0 反推（非标模数时 d0 按实际 m 包络，stdM 仅为就近标准档参考）
+      const mAct = (opt.d0 && opt.z0) ? opt.d0 / opt.z0 : opt.stdM;
       if (z2min === null) {
         // 由标准档 da0 反推新刀 x0；定制刀场景 opt.da0 即包络刀坯
         let x0est = 0;
-        if (opt.da0 && opt.stdM) {
+        if (opt.da0 && mAct) {
           const ha0Est = (opt.ha0 && opt.ha0 > 0) ? opt.ha0 : 1.25;
-          x0est = opt.da0 / (2 * opt.stdM) - opt.z0 / 2 - ha0Est;
+          x0est = opt.da0 / (2 * mAct) - opt.z0 / 2 - ha0Est;
         }
-        z2min = radialZ2minByZ0(opt.z0, x0est);
+        if (opt.isCustom) {
+          // v1.2.2 定制刀零裕量口径：TRIM x0=0 原始临界与 Polder 判据取 max，不加 +1
+          // （与 buildCustomShaper 候选判据同口径；用例六 z=42 恰临界可加工，+1 会误伤）
+          z2min = Math.max(
+            Math.round(trimTabLinear(TRIM_T1, opt.z0)),
+            Math.ceil(polderOvercutZ2min(mAct, opt.z0, x0est, opt.da0 / 2, alphaDeg, 1, wpX, xMesh))
+          );
+        } else {
+          z2min = radialZ2minByZ0(opt.z0, x0est);
+        }
+      }
+      // v1.2.2 通用判据交叉（第一性原理）：Polder 1969 overcut 判据与表值取 max 双保险。
+      // 表值覆盖标准档工程裕量（手册表含随 x0 增大的安全裕量）；Polder 判据按实际
+      // da0/x0 逐点计算，覆盖任意非表档组合（含定制刀包络刀坯），防止漏判。
+      // 全量 41 行手册复算：Polder 判据在 x0≤0.105 档与手册精确吻合，大 x0 档偏宽松，
+      // 故 max(表值, Polder) 不会误伤现有通过档，只对表外/漏判组合收紧。
+      if (!is30 && mAct && opt.da0 && opt.da0 > 0) {
+        const ha0Est2 = (opt.ha0 && opt.ha0 > 0) ? opt.ha0 : 1.25;
+        const x0est2 = opt.da0 / (2 * mAct) - opt.z0 / 2 - ha0Est2;
+        const pz = polderOvercutZ2min(mAct, opt.z0, x0est2, opt.da0 / 2, alphaDeg, 1, wpX, xMesh);
+        z2min = Math.max(z2min, Math.ceil(pz));
       }
       if (z < z2min) {
         feasible = false;
@@ -3387,6 +3568,7 @@ var FIELD_LABELS = {
   daMeasured: '大径实测', dfMeasured: '小径实测',
   daMax: '大径上限', daMin: '大径下限', dfMax: '小径上限', dfMin: '小径下限',
   tipChamferC: '齿顶倒角深 c（hK）',
+  chamferBeta: '倒角角度 β', chamferW: '倒角宽度 W', chamferH: '倒角高度 H', tipRadiusR: '刀齿顶圆角 R',
   fpt: '单个齿距偏差 fpt', Fp: '齿距累积公差 Fp',
   ess: '齿厚上偏差 Ess', esi: '齿厚下偏差 Esi',
   thSmax: '实际齿厚最大 Smax', thSmin: '实际齿厚最小 Smin',
@@ -3484,8 +3666,10 @@ function acceptAllSuggestions(){
   Object.keys(pendingSuggestions).forEach(function(id){ if(pendingSuggestions[id]===true) acceptSuggestion(id); });
 }
 function clearAllSuggestions(){
+  var _touchedGear = false;
   Object.keys(pendingSuggestions).forEach(function(id){
     if(pendingSuggestions[id]===true){
+      if(id==='gearType') _touchedGear = true;
       var el=document.getElementById(id);
       if(el){
         if(_ocrPrev.hasOwnProperty(id)){
@@ -3503,6 +3687,11 @@ function clearAllSuggestions(){
       delete pendingMeta[id];
     }
   });
+  // 清空内齿建议后恢复加工方式联动（滚刀选项重新可用）
+  if(_touchedGear){
+    var _gEl = document.getElementById('gearType');
+    if(_gEl) _gEl.dispatchEvent(new Event('change', { bubbles: true }));
+  }
   refreshAcceptBar();
 }
 /* ===== 大径/小径公称值软填充（A2）来源标注 ===== */
@@ -3743,9 +3932,10 @@ function estimateDiameters(){
       df=d-2*m*(hf-x);
       dfSrc='DIN5480 小径 df2=d+2m(x−hfP)=d−2m(hf−x)（做刀取公差最小值）';
     }else{
-      // GB/T1356 齿轮 / GB/T3478 花键：齿坯车削外形，齿顶/齿根圆按标准齿廓切制、不含工件变位（齿坯口径）
-      df=d-2*m*ha;
-      dfSrc='齿顶高系数 ha* 推算（齿坯去变位）';
+      // GB/T1356 齿轮 / GB/T3478 花键：与主计算 dfCalc 同口径，小径（齿顶）=d−2m(ha+x)，含变位；
+      // x=0 时与旧齿坯口径等价，大负变位内齿不再让齿顶虚长
+      df=d-2*m*(ha+x);
+      dfSrc='齿顶高系数 ha* 与变位 x 推算（d−2m(ha+x)，与主计算一致）';
     }
     if(h!==null){
       da=df+2*h;                        // 与图纸同口径：小径+2h（自动跟随 DIN 含变位）
@@ -3754,8 +3944,9 @@ function estimateDiameters(){
       da=d+2*m*(ha+x);
       daSrc='DIN5480 大径 da2=d+2m(x+hAP)=d+2m(x+ha)（做刀取公差中值）';
     }else{
-      da=d+2*m*hf;
-      daSrc='标准齿廓理论值（齿坯 d+2m·hf，未填全齿高请核对图纸）';
+      // 与主计算 daCalc 同口径，大径（齿根）=d+2m(hf−x)，含变位
+      da=d+2*m*(hf-x);
+      daSrc='齿根高系数 hf 与变位 x 推算（d+2m(hf−x)，与主计算一致；未填全齿高请核对图纸）';
     }
   }
   return {da:da, df:df, daSrc:daSrc, dfSrc:dfSrc};
@@ -3885,7 +4076,7 @@ function suggestBallDp() {
   // 恢复后触发一次压力角 change，重建标准号下拉与系数联动
   var _aEl = document.getElementById('alpha');
   if(_aEl) _aEl.dispatchEvent(new Event('change'));
-  ['fpt','Fp','ess','esi','thSmax','thSmin','thSvmax','thSvmin','faceWidth','daMeasured','dfMeasured','tipChamferC','ballDiameter','m','z','alpha','gearType'].forEach(attachSuggest);
+  ['fpt','Fp','ess','esi','thSmax','thSmin','thSvmax','thSvmin','faceWidth','daMeasured','dfMeasured','tipChamferC','ballDiameter','m','z','alpha','gearType','chamferBeta','chamferW','chamferH','tipRadiusR'].forEach(attachSuggest);
   // 齿顶倒角软填充：m/压力角/内外齿变化时，默认建议 0.1m（径向深度，约45°）
   suggestChamfer();
   ['m','z','alpha','gearType','unitSystem'].forEach(function(id){
@@ -3984,7 +4175,8 @@ function suggestBallDp() {
   // OCR 可填写的全部字段（与 applyFields 对应）；重新识图时只重置这些，避免上一张图数据残留
   var OCR_FIELD_IDS = ['alpha','gearType','m','z','standardNo','workPrecision',
     'ballDiameter','ballMMin','ballMMax','daMax','daMin','dfMax','dfMin',
-    'fpt','Fp','ha','totalHeight','x'];
+    'fpt','Fp','ha','totalHeight','x',
+    'chamferBeta','chamferW','chamferH','rootR'];
   // 重新识图前：把 OCR 字段全部恢复到页面初始状态，并清空待确认/原值快照，防止两次识图信息重合
   function resetForNewOcr(){
     OCR_FIELD_IDS.forEach(function(id){
@@ -4005,6 +4197,8 @@ function suggestBallDp() {
     if(alphaEl) alphaEl.value = '20';
     var gearEl = document.getElementById('gearType');
     if(gearEl) gearEl.value = 'external';
+    var cnEl = document.getElementById('chamferNone');
+    if(cnEl) cnEl.checked = false;
     // 触发压力角 change：重建标准号下拉，并把 ha/hf/c 恢复初始；其余联动因 m 为空会自动退出
     if(alphaEl) alphaEl.dispatchEvent(new Event('change', { bubbles: true }));
     refreshAcceptBar();
@@ -4018,7 +4212,21 @@ function suggestBallDp() {
       document.getElementById('alpha').dispatchEvent(new Event('change',{bubbles:true}));
     }
     if(fields.gearType != null && suggestForOcr('gearType', String(fields.gearType))) ids.push('gearType');
+    // v1.2.2 修复（问题2/3）：识图回填后联动齿制与加工方式
+    // ① 识别到模数 m（公制）→ 自动切公制；识别到径节 DP（后端字段 dp/DP，预留）→ 切英制；触发 change 跑全部联动
+    var _usEl = document.getElementById('unitSystem');
+    if(fields.m != null && _usEl && _usEl.value !== 'metric'){
+      _usEl.value = 'metric';
+      _usEl.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if((fields.dp != null || fields.DP != null) && _usEl && _usEl.value !== 'inch'){
+      _usEl.value = 'inch';
+      _usEl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
     if(fields.m != null && suggestForOcr('m', Number(fields.m))) ids.push('m');
+    // ② 识别到内齿 → 触发 gearType change，refreshProcessMethod 自动禁用滚刀/切回插齿
+    if(fields.gearType != null){
+      document.getElementById('gearType').dispatchEvent(new Event('change', { bubbles: true }));
+    }
     if(fields.z != null && suggestForOcr('z', Number(fields.z))) ids.push('z');
     if(fields.standardNo != null && suggestForOcr('standardNo', String(fields.standardNo))) ids.push('standardNo');
     // 精度等级：设值后触发 change，让系统按既有逻辑联动（刀具精度推荐、fpt/Fp 查表）
@@ -4042,6 +4250,11 @@ function suggestBallDp() {
     if(fields.ha != null && suggestForOcr('ha', Number(fields.ha))) ids.push('ha');
     if(fields.totalHeight != null && suggestForOcr('totalHeight', Number(fields.totalHeight))) ids.push('totalHeight');
     if(fields.x != null && suggestForOcr('x', Number(fields.x))) ids.push('x');
+    // 齿修形（倒角三参数+齿根圆角，v1.2.2迭代补充：OCR 18→22 字段；走同一橙色待确认通道）
+    if(fields.chamferBeta != null && suggestForOcr('chamferBeta', Number(fields.chamferBeta))) ids.push('chamferBeta');
+    if(fields.chamferW != null && suggestForOcr('chamferW', Number(fields.chamferW))) ids.push('chamferW');
+    if(fields.chamferH != null && suggestForOcr('chamferH', Number(fields.chamferH))) ids.push('chamferH');
+    if(fields.rootR != null && suggestForOcr('tipRadiusR', Number(fields.rootR))) ids.push('tipRadiusR');
     if(ids.length) refreshAcceptBar();
     return ids.length;
   }
@@ -4296,9 +4509,123 @@ function renderHobResult(r){
       if(hbTip) hbTip.style.display='block';
       ['hobbody_da0','hobbody_L','hobbody_D','hobbody_d0','hobbody_gamma','hobbody_Zk','hobbody_ap','hobbody_K','hobbody_HK','hobbody_z0','hobbody_hand','hobbody_rake','hobbody_mn','hobbody_an','hobbody_Pn','hobbody_sn','hobbody_ha0','hobbody_hf0','hobbody_h0','hobbody_ra','hobbody_Pax','hobbody_ax','hobbody_sax','hobbody_Pz','hobbody_grade'].forEach(function(id){ var el=document.getElementById(id); if(el) el.textContent='—'; });
     }
+    // v1.2.2 批次4：滚刀报价卡（毛胚成本×2.2/2.5 双公式；da0/L 用滚刀本体参数）
+    renderHobQuote(hb);
+  } else {
+    renderHobQuote(null);
   }
 }
 // ================= v1.1.1 滚刀分支结束 =================
+
+// ================= v1.2.2 批次4：报价双公式（用户2026-11-24提供口径，非网络公式） =================
+// 公式：毛胚直径 Db=成品外径×1.05、毛胚高度 Hb=成品高度×1.04；体积 V=π·(Db/2)²·Hb（mm³）
+//       质量=V(mm³)/1000(cm³)×8.15(g/cm³)/1000(kg)；成本=质量×单价(元/kg)；报价1=×2.2、报价2=×2.5
+// 材料默认单价：6542=100元/kg（10万/吨）、M35=140元/kg（14万/吨）；单价可编辑。
+function calcQuote(da0, height, pricePerKg) {
+  if (da0 === null || da0 === undefined || isNaN(da0) || da0 <= 0) return null;
+  if (height === null || height === undefined || isNaN(height) || height <= 0) return null;
+  if (pricePerKg === null || pricePerKg === undefined || isNaN(pricePerKg) || pricePerKg < 0) return null;
+  const Db = da0 * 1.05;
+  const Hb = height * 1.04;
+  const Vmm3 = Math.PI * (Db / 2) * (Db / 2) * Hb;
+  const massKg = Vmm3 / 1000 * 8.15 / 1000;      // mm³→cm³→g→kg
+  const cost = massKg * pricePerKg;
+  return { Db: Db, Hb: Hb, massKg: massKg, cost: cost, p1: cost * 2.2, p2: cost * 2.5 };
+}
+const QUOTE_DEFAULT_PRICE = { '6542': 100, 'M35': 140 };
+var _quoteEventsBound = false;
+function bindQuoteEvents() {
+  if (_quoteEventsBound) return;
+  _quoteEventsBound = true;
+  [['quoteMatShaper','quotePriceShaper'], ['quoteMatHob','quotePriceHob']].forEach(function(pair){
+    var matEl = document.getElementById(pair[0]);
+    var priceEl = document.getElementById(pair[1]);
+    if (!matEl || !priceEl) return;
+    matEl.addEventListener('change', function(){
+      priceEl.value = QUOTE_DEFAULT_PRICE[matEl.value] !== undefined ? QUOTE_DEFAULT_PRICE[matEl.value] : priceEl.value;
+      // 重新计算当前模式报价
+      if (pair[0] === 'quoteMatShaper') refreshShaperQuote();
+      else refreshHobQuote();
+    });
+    priceEl.addEventListener('input', function(){
+      if (pair[0] === 'quoteMatShaper') refreshShaperQuote();
+      else refreshHobQuote();
+    });
+  });
+}
+// 插齿刀报价渲染：da0 口径与⑤卡 da0Show 一致（实测优先→标准现货固定→包络）；高度=锥柄总长L/碗形总厚B
+var _shaperQuoteCtx = null;
+function refreshShaperQuote() {
+  var ctx = _shaperQuoteCtx;
+  var card = document.getElementById('shaperQuoteCard');
+  if (!ctx || !card) { if (card) card.style.display = 'none'; return; }
+  var matEl = document.getElementById('quoteMatShaper');
+  var priceEl = document.getElementById('quotePriceShaper');
+  if (priceEl && priceEl.value === '') priceEl.value = QUOTE_DEFAULT_PRICE[matEl.value] !== undefined ? QUOTE_DEFAULT_PRICE[matEl.value] : 100;
+  var price = parseFloat(priceEl.value);
+  var q = calcQuote(ctx.da0, ctx.height, price);
+  if (!q) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  function set(id, v){ var el = document.getElementById(id); if (el) el.textContent = v; }
+  set('quoteDa0', ctx.da0.toFixed(2) + ' mm');
+  set('quoteH', ctx.height.toFixed(2) + ' mm' + ctx.hSrc);
+  set('quoteBlank', q.Db.toFixed(2) + ' × ' + q.Hb.toFixed(2) + ' mm');
+  set('quoteMass', q.massKg.toFixed(3) + ' kg');
+  set('quoteCost', '¥' + q.cost.toFixed(2));
+  set('quoteP1', '¥' + q.p1.toFixed(2));
+  set('quoteP2', '¥' + q.p2.toFixed(2));
+}
+function renderShaperQuote(opt, design) {
+  var card = document.getElementById('shaperQuoteCard');
+  if (!card) return;
+  if (!opt || opt.warning) { card.style.display = 'none'; _shaperQuoteCtx = null; return; }
+  // da0：实测输入优先 → 内齿标准现货固定值 → 包络 design.da
+  const isInternalQ = (document.getElementById('gearType').value === 'internal');
+  const dm = document.getElementById('da0Measured');
+  const da0Meas = (dm && dm.value !== '') ? parseFloat(dm.value) : null;
+  let da0Q = null;
+  if (da0Meas !== null) da0Q = da0Meas;
+  else if (isInternalQ && opt.stdBlank) da0Q = opt.da0;
+  else if (design && design.da) da0Q = design.da;
+  else if (opt.da0) da0Q = opt.da0;
+  // 高度口径：锥柄用总长L（φ25=75/φ38=90），碗形用总厚B（φ50=27/φ75=32/φ100=36/φ125=40）
+  let heightQ = null, hSrc = '';
+  const st = getToolStructure(opt.nominal, opt.type);
+  if (st) {
+    if (opt.type === 'cone') { heightQ = st.L; hSrc = '（锥柄总长L）'; }
+    else { heightQ = st.B; hSrc = '（碗形总厚B）'; }
+  }
+  _shaperQuoteCtx = (da0Q !== null && heightQ !== null) ? { da0: da0Q, height: heightQ, hSrc: hSrc } : null;
+  refreshShaperQuote();
+}
+var _hobQuoteCtx = null;
+function refreshHobQuote() {
+  var ctx = _hobQuoteCtx;
+  var card = document.getElementById('hobQuoteCard');
+  if (!ctx || !card) { if (card) card.style.display = 'none'; return; }
+  var matEl = document.getElementById('quoteMatHob');
+  var priceEl = document.getElementById('quotePriceHob');
+  if (priceEl && priceEl.value === '') priceEl.value = QUOTE_DEFAULT_PRICE[matEl.value] !== undefined ? QUOTE_DEFAULT_PRICE[matEl.value] : 100;
+  var price = parseFloat(priceEl.value);
+  var q = calcQuote(ctx.da0, ctx.height, price);
+  if (!q) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  function set(id, v){ var el = document.getElementById(id); if (el) el.textContent = v; }
+  set('hobQuoteDa0', ctx.da0.toFixed(2) + ' mm');
+  set('hobQuoteL', ctx.height.toFixed(2) + ' mm');
+  set('hobQuoteBlank', q.Db.toFixed(2) + ' × ' + q.Hb.toFixed(2) + ' mm');
+  set('hobQuoteMass', q.massKg.toFixed(3) + ' kg');
+  set('hobQuoteCost', '¥' + q.cost.toFixed(2));
+  set('hobQuoteP1', '¥' + q.p1.toFixed(2));
+  set('hobQuoteP2', '¥' + q.p2.toFixed(2));
+}
+function renderHobQuote(hb) {
+  var card = document.getElementById('hobQuoteCard');
+  if (!card) return;
+  if (!hb || hb.da0 === null || hb.L === null) { card.style.display = 'none'; _hobQuoteCtx = null; return; }
+  _hobQuoteCtx = { da0: hb.da0, height: hb.L };
+  refreshHobQuote();
+}
 
 function calculate() {
   // R14：纯同步计算，无假 loading；直接同步执行，结果立即出现在输入下方
@@ -4311,6 +4638,7 @@ function calculate() {
   if (strip && strip.style.display !== 'none') { strip.scrollIntoView({block:'start', behavior:'smooth'}); }
 }
 function _doCalculate() {
+  bindQuoteEvents();  // v1.2.2 批次4：报价卡材料/单价事件（幂等绑定）
   // v0.29G修复(C1/C6/#150/#151)：入口非法输入改为页内错误条，替代原生 alert（避免模态阻塞、可在自动化下复核）
   function showInputError(msg) {
     // R15：inputErrorBox 已静态写在 #result 顶部，这里只填内容与显示，不再动态创建 DOM
@@ -4754,14 +5082,31 @@ function _doCalculate() {
       daCalc = dCalc + 2 * m * (ha + x);
     } else {
       // GB/T1356 齿轮 / GB/T3478 花键（插齿刀加工，ISO 21771-1 / 正基元齿轮副 / KHK）：
-      //   齿坯车削外形的齿顶/齿根圆按标准齿廓切制，不随工件变位移动（齿坯口径）。
-      //   小径（齿顶）=d−2·ha·m；大径（齿根）=d+2·hf·m（齿根高已含顶隙，hf=(ha+c*)）。
-      dfCalc = dCalc - 2 * m * ha;
-      daCalc = dCalc + 2 * m * hf;
+      //   变位口径（与图纸一致，正基元：df=m[z∓2(ha+c)+2x]，内齿取+；da 内齿取−）：
+      //   小径（齿顶）=d−2m(ha+x)；大径（齿根）=d+2m(hf−x)，hf=(ha+c*)。
+      //   x=0 时与旧齿坯口径完全相同；旧"固定 ha/hf"口径在大负变位内齿会让齿顶虚长、大径偏小
+      //   约 2m|x|，连锁导致刀坯/齿顶厚/干涉判据全部失真（z55/m1.4 实测大径82.64 vs 旧算80.5）。
+      dfCalc = dCalc - 2 * m * (ha + x);
+      daCalc = dCalc + 2 * m * (hf - x);
     }
     // 若给了全齿高 h：大径（齿根）=小径（齿顶）+2h（与图纸同口径，自动跟随 DIN 含变位）
     if (totalHeight !== null) {
       daCalc = dfCalc + 2 * totalHeight;
+    }
+  }
+
+  // v1.2.2 修复（问题5/1）：实测大径/小径合理性校验——错误值（识图误识别/手误/单位错/填错框）不得静默进入包络
+  // 容差第一性原理：正常齿坯公差带在 0.1m 量级，取 max(1m, 理论值5%) 作为绝对异常阈值；超限直接阻断
+  const _measChecks = [
+    [daMeasured, daCalc, '大径'],
+    [dfMeasured, dfCalc, '小径']
+  ];
+  for (const [mv, tv, label] of _measChecks) {
+    if (mv === null) continue;
+    const _tol = Math.max(m, 0.05 * tv);
+    if (Math.abs(mv - tv) > _tol) {
+      showInputError(`${label}实测值 ${fmtLen(mv,2)}mm 与理论值 ${fmtLen(tv,2)}mm 偏差 ${fmtLen(Math.abs(mv-tv),2)}mm（超过容差 ${fmtLen(_tol,2)}mm），疑似识图误识别、单位错误或填错输入框，请核对图纸后再计算。`);
+      return;
     }
   }
   
@@ -4884,7 +5229,7 @@ function _doCalculate() {
     : '';
   document.getElementById('daCalc').textContent = fmtLen(daCalcShown, 2) + daCalcSuffix;
   document.getElementById('dfCalc').textContent = fmtLen(dfCalc, 2)
-    + (isInternal ? '（齿坯标准齿顶高）' : '');
+    + (isInternal ? (x !== 0 ? '（齿顶圆·含变位）' : '（齿顶圆·标准齿顶高）') : '');
   document.getElementById('daMeasuredDisplay').textContent = daMeasured !== null ? fmtLen(daMeasured, 2) : '—';
   document.getElementById('dfMeasuredDisplay').textContent = dfMeasured !== null ? fmtLen(dfMeasured, 2) : '—';
   if (toleranceNote) {
@@ -4945,7 +5290,7 @@ function _doCalculate() {
   if (isInternal) {
     toolHtml = '<span class="tool-badge badge-shaper">插齿刀</span>';
     if (Math.abs(alphaDeg - 30) < 0.01) {
-      toolTip = '内花键无法用滚刀加工，必须用插齿刀。国标JB/T 7967-2010仅碗形φ50-125+锥柄φ25/38（无盘形档）；德标Liebherr盘形档见下方"外资刀源参考"。带台肩/双联结构选碗形，小内径选锥柄。';
+      toolTip = '内花键无法用滚刀加工，必须用插齿刀。国标JB/T 7967-2010仅碗形φ50-125+锥柄φ25/38。带台肩/双联结构选碗形，小内径选锥柄。';
     } else {
       toolTip = '内齿圈/内花键无法用滚刀加工，必须用插齿刀。GB/T 6081-2001 标准覆盖碗形 φ50-125 + 盘形 φ160/200；带台肩/多联结构选碗形，普通通内齿选盘形。';
     }
@@ -4966,9 +5311,9 @@ function _doCalculate() {
     daLabel = '齿顶圆 da';
     dfLabel = '齿根圆 df';
   } else {
-    // 内齿：小径（齿顶圆）：DIN5480 含变位 d−2m(ha−x)；GB/T1356/GB3478 齿坯去变位 d−2m·ha。
+    // 内齿：小径（齿顶圆）直接复用主计算 dfCalc（变位口径，与 ⓪卡永远一致，避免旧齿坯口径分叉）；
     // 大径（齿根圆）= 插齿刀展成（2a0+da0），统一走 DfRoot（实测大径/全齿高）。
-    da = isDIN ? d - 2 * m * (ha - x) : d - 2 * m * ha;
+    da = dfCalc;
     df = DfRoot;
     daLabel = '小径（齿顶圆）';
     dfLabel = '大径（齿根圆）';
@@ -5057,7 +5402,7 @@ function _doCalculate() {
     rootCaveat = '⚠️ 大径为估算值（按标准刀型），实际大径由所选刀具包络决定，请向客户确认图纸大径。';
   }
   for (const opt of allOptions) {
-    const check = checkFeasibility(opt, z, isInternal, alphaDeg, x);
+    const check = checkFeasibility(opt, z, isInternal, alphaDeg, x, xEff);
     if (check.feasible) {
       feasibleOptions.push(opt);
     }
@@ -5071,15 +5416,25 @@ function _doCalculate() {
   const foreignCup = feasibleOptions.filter(o => o.foreign && o.type === 'cup');
   const efficiencyMode = document.getElementById('efficiencyMode') && document.getElementById('efficiencyMode').checked;
   let best = null;
-  // ① 用户明确选盘形（internalType='disk'）时，才从可行盘形里选最大
-  if (internalTypePref === 'disk') {
-    const diskOptions = feasibleOptions.filter(o => o.type === 'disk');
-    if (diskOptions.length > 0) {
-      diskOptions.sort((a, b) => b.z0 - a.z0);
-      best = diskOptions[0];
+  // v1.2.2 定制刀主导：内齿 20°/25° 且用户未明确指定盘形时，直接以工件几何生成最优定制刀为首选；
+  //   现货标准刀保留在 feasibleOptions（"其他可选"）。零裕量临界在此强提示，不静默。
+  let customShaper = null;
+  if (internalTypePref !== 'disk') {
+    const _cm = findClosestModule(m);
+    // 临界裕量 Δ（高级选项·定制刀参数）：默认0；作用于定制刀候选判据（v1.2.2 批次4）
+    const _mdEl = document.getElementById('customMarginDelta');
+    const _md = (_mdEl && _mdEl.value !== '') ? Math.max(0, parseFloat(_mdEl.value) || 0) : 0;
+    customShaper = buildCustomShaper(m, z, isInternal, alphaDeg, _cm.isNonStandard, _cm.stdM, _md, x, xEff);
+    if (customShaper) {
+      best = customShaper;
+      if (customShaper.customZeroMargin) {
+        rootCaveat = '⚠️ 定制刀 z₀=' + customShaper.z0 + ' 对工件 z=' + z + ' 为零裕量临界（TRIM 原始临界='
+          + customShaper.z2minOfficial + '，未加安全裕量），已可接受；如需更稳妥可降一齿，请确认。';
+      }
     }
   }
-  // ② 默认（含"效率优先"）：只在【碗形】内选"能用的、最大公称直径"（方案B优化版）。
+  // v1.2.2 批次4·碗形收敛：用户明确选盘形的分支已移除（internalType='disk' 选项不再提供）。
+  // ① 默认（含"效率优先"）：只在【碗形】内选"能用的、最大公称直径"（方案B优化版）。
   //   碗形国标公称直径以 φ125 封顶，天然不含 φ160/φ200 盘形；大工件选最大可行碗形，刀齿多、
   //   包络齿形误差小、单刃负荷小、效率高、寿命长、刚性好。φ160/φ200 盘形仅保留在"其他可选"输出项。
   if (!best) {
@@ -5133,16 +5488,23 @@ function _doCalculate() {
     // 所有标准档都不可行，收集原因
     const reasons = new Set();
     for (const opt of allOptions) {
-      const check = checkFeasibility(opt, z, isInternal, alphaDeg, x);
+      const check = checkFeasibility(opt, z, isInternal, alphaDeg, x, xEff);
       check.reasons.forEach(r => reasons.add(r));
     }
     // #151(C1-6) 乱码根因修复：reasons 含裸 <（如 "z<z₂min"）/ >（如 "z>34"），经 innerHTML 渲染时被当作标签边界，
     //   从 "<" 起吞文本直到首个 ">"，导致 "z=14<…z>34" 粘连成 "z=1434"。先转义再拼接，innerHTML 安全显示。
-    warningMsg = '⚠️ 标准规格无可用插齿刀：' + Array.from(reasons).join('；').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '。需非标定制或调整设计。';
-    // 不硬选，显示最接近的但标注警告
-    allOptions.sort((a, b) => a.nominal - b.nominal);
-    best = allOptions[0];
-    best.warning = true;
+    const stdNote = '标准规格无可用插齿刀：' + Array.from(reasons).join('；').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '。';
+    if (best) {
+      // 已有可行的定制刀兜底（customShaper）：保留定制刀，不再用 allOptions[0] 覆盖、也不隐藏摘要条；
+      // 仅把"标准档不可行"作为次要提示并入 rootCaveat，明确已自动改用非标定制刀。
+      rootCaveat = (rootCaveat ? rootCaveat + ' ' : '') + 'ℹ️ ' + stdNote + '已按工件几何自动改用非标定制插齿刀。';
+    } else {
+      // 连定制刀都无可行解：维持强警告，挂最接近的标准档并标注 warning，摘要条按原逻辑隐藏、由人工复核。
+      warningMsg = '⚠️ ' + stdNote + '需非标定制或调整设计。';
+      allOptions.sort((a, b) => a.nominal - b.nominal);
+      best = allOptions[0];
+      best.warning = true;
+    }
   }
   // C7 自由测试修正：内齿齿根（大径）做刀一律取公差中值（DfRoot 与 DfRootDeep 内齿同口径，已在上方统一）；
   //   外齿齿根取最深（DfRootDeep=dfMin）。标准现货刀（da0 固定）与定制刀在【内齿】下基准相同，仅 da0 取值方式不同。
@@ -5236,7 +5598,7 @@ function _doCalculate() {
     const _h0Card = (da0Show - _df0Card) / 2;
     const _s0Card = m * (Math.PI / 2 + 2 * cardX0 * Math.tan(alphaDeg * Math.PI / 180));
     const _alpha0CorrCard = correctedProfileAngle(alphaDeg);
-    const infeasibleCheck = allFeasibleEmpty ? checkFeasibility(opt, z, isInternal, alphaDeg, x) : null;
+    const infeasibleCheck = allFeasibleEmpty ? checkFeasibility(opt, z, isInternal, alphaDeg, x, xEff) : null;
     const isInfeasible = allFeasibleEmpty && infeasibleCheck && !infeasibleCheck.feasible;
     const borderColor = isInfeasible ? '#fca5a5' : selected ? '#2563eb' : (opt.foreign ? '#93c5fd' : '#e5e7eb');
     let badge;
@@ -5332,16 +5694,20 @@ function _doCalculate() {
     }
     if (selectedOpt) {
       const selIsCone = selectedOpt.type === 'cone';
-      h += `<div style="grid-column:1/-1;font-size:13px;font-weight:600;color:#374151;margin:4px 0 2px;padding-left:2px;border-left:3px solid #2563eb;">推荐选档（默认最优；可展开下方分组切换）</div>`;
-      h += renderCard(selectedOpt, {selected: true, selectable: false});
-      if (selIsCone) {
-        h += `<div style="grid-column:1/-1;font-size:12px;color:#6b7280;background:#f3f4f6;border-radius:8px;padding:8px 10px;">ℹ️ 该工件内孔/齿数较小，碗形刀受径向进给顶切限制不可用，推荐锥柄插齿刀（锥柄仅做最优推荐，不提供切换）。</div>`;
+      if (allFeasibleEmpty) {
+        // 无任何可行档（含定制刀）：兜底档仅作“最接近参考”，不称推荐、不推荐锥柄，先给强警告
+        h += `<div style="grid-column:1/-1;font-size:13px;font-weight:700;color:#991b1b;margin:4px 0 2px;padding:8px 10px;background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;">${warningMsg || '⚠️ 标准规格无可用插齿刀，需非标定制或调整设计。'}</div>`;
+        h += renderCard(selectedOpt, {selected: false, selectable: false});
+      } else {
+        h += `<div style="grid-column:1/-1;font-size:13px;font-weight:600;color:#374151;margin:4px 0 2px;padding-left:2px;border-left:3px solid #2563eb;">推荐选档（默认最优；可展开下方分组切换）</div>`;
+        h += renderCard(selectedOpt, {selected: true, selectable: false});
+        if (selIsCone) {
+          h += `<div style="grid-column:1/-1;font-size:12px;color:#6b7280;background:#f3f4f6;border-radius:8px;padding:8px 10px;">ℹ️ 该工件内孔/齿数较小，碗形刀受径向进给顶切限制不可用，推荐锥柄插齿刀（锥柄仅做最优推荐，不提供切换）。</div>`;
+        }
       }
     }
     const cupOthers = selectableList.filter(o => o.type === 'cup' && !(selectedOpt && optKey(o) === optKey(selectedOpt)));
-    const diskOthers = selectableList.filter(o => o.type === 'disk' && !(selectedOpt && optKey(o) === optKey(selectedOpt)));
     if (cupOthers.length > 0) h += foldBlock('碗形档', '碗形插齿刀', cupOthers);
-    if (diskOthers.length > 0) h += foldBlock('盘形档', '盘形插齿刀', diskOthers);
     listContainer.innerHTML = h;
   }
   rerenderToolOptions();
@@ -5379,13 +5745,11 @@ function _doCalculate() {
       selectTip = '⚠️ m=' + m + ' 为非标模数（标准系列无此规格），参考近似标准模数 m=' + best.stdM + '，实际需非标定制。<br>' + selectTip;
     } else if (best.tableLabel === 'DIN') {
       const _bore = best.bore ? best.bore.toFixed(3) : '31.743';
-      if (best.type === 'disk') {
-        selectTip += '（DIN 5480 盘形档，内孔φ' + _bore + 'mm，da0 按工件齿根包络；默认推荐碗形，此为手动切换的盘形）';
-      } else {
-        selectTip += '（DIN 5480 碗形档，内孔φ' + _bore + 'mm，z₂min=' + best.z2minOfficial + '）';
-      }
+      selectTip += '（DIN 5480 碗形档，内孔φ' + _bore + 'mm，z₂min=' + best.z2minOfficial + '）';
     } else if (best.tableLabel === 'DIN-CUSTOM') {
       selectTip += '（φ' + best.nominal + ' 碗形·德标规格刀坯/定制：JB/T 7967 国标 φ100/φ125 档无 m' + best.stdM + '（小模数国标标准现货最大仅 φ75），大工件用此大刀刀齿多、包络误差小、效率高、寿命长；该规格为德标 Liebherr 规格或国产非标定制，刀坯按工件齿廓包络，<b>非国标标准现货，成本与交期更高，下单前请确认齿廓/大径与刀坯</b>）';
+    } else if (best.isCustom) {
+      selectTip += '（按工件几何定制·非国标现货：刀坯按齿廓包络，z₀取不顶切最大齿数；成本与交期高于标准现货，下单前请确认齿廓/大径）';
     } else {
       selectTip += (Math.abs(alphaDeg - 30) < 0.01 ? '（JB/T 7967-2010 30°花键标准规格）' : '（GB/T 6081-2001标准规格）');
     }
@@ -5401,16 +5765,13 @@ function _doCalculate() {
     if (rootCaveat) {
       selectTip += '<br>' + rootCaveat;
     }
-    // P2-5：φ200档超大件成本警示
-    if (best.nominal >= 200) {
-      selectTip += '<br>⚠️ φ' + best.nominal + '档为超大件插齿刀，刀体成本高、交货周期长；建议优先评估是否可改用小档（φ160/125）+ 非标磨齿方案，或考虑盘形刀外资刀源降本。';
-    }
+    // P2-5：φ200档超大件成本警示（v1.2.2 批次4 碗形收敛后无 φ200 档，保留兜底不触发）
   }
   if (isInternal && !warningMsg && best) {
     selectTip += '<br>ℹ️ 大径已按 ISO 21771 包络法计算（2·a₀+da₀）；未输入实测大径时基于x₀=0假设，精确值需按齿厚/量棒M反推x₀。';
   }
   if (standardNo === 'DIN 5480' && Math.abs(alphaDeg - 30) < 0.01) {
-    selectTip += '<br>ℹ️ 德标碗形档表按内孔d₃=31.75/44.45mm分档（Liebherr现货目录），z₂min为官方值。本碗形档最大z₀=' + Math.max(...feasibleOptions.map(o=>o.z0).concat(allOptions.map(o=>o.z0))) + '；若设计需要更大z₀，需上盘形DIN5480刀。';
+    selectTip += '<br>ℹ️ 德标碗形档表按内孔d₃=31.75/44.45mm分档（Liebherr现货目录），z₂min为官方值。本碗形档最大z₀=' + Math.max(...feasibleOptions.map(o=>o.z0).concat(allOptions.map(o=>o.z0))) + '；若设计需要更大z₀，需联系刀厂定制更大碗形刀坯。';
   }
   document.getElementById('selectTip').innerHTML = selectTip;
 
@@ -5590,9 +5951,15 @@ function _doCalculate() {
             <div class="param-item"><div class="param-name">刀齿顶厚（许用${x0Range.saMin.toFixed(2)}）</div><div class="param-value">${design.sa.toFixed(3)} mm</div></div>
           </div>
         </details>
-        ${(x0Range.x0max - x0Range.x0min < 0.02)
-          ? '<div class="param-item" style="grid-column:1/-1;color:#b91c1c;font-weight:700;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:8px 10px;">🛑 x₀ 许用窗口宽度仅 ' + (x0Range.x0max - x0Range.x0min).toFixed(3) + '（顶切下限与齿顶变尖上限几乎重合）：此压力角/齿数组合下插齿刀几何上几乎不可行，推荐值仅为理论极限点。建议增大工件齿数/正变位，或改用拉削、更换更大压力角，请工程师复核后再做刀。</div>'
-          : ''}
+        ${(x0Range.tipFeasible === false)
+          ? '<div class="param-item" style="grid-column:1/-1;color:#b91c1c;font-weight:700;background:#fef2f2;border:1px solid #ef4444;border-radius:8px;padding:10px 12px;">🛑 <b>标准渐开线插齿刀无法加工本工件大径（齿根圆）。</b>本内齿为大负变位（减号 x=' + xNominalShown.toFixed(3)
+            + '），齿根高约 ' + (DfRootCut / 2 - m * z / 2).toFixed(2) + ' mm（≈' + ((DfRootCut / 2 - m * z / 2) / m).toFixed(2) + 'm）很深；在“刀齿顶包络到工件大径”所需的刀齿顶圆处，'
+            + '整个可探索 x₀ 范围内刀齿顶厚均为负（最大仅 ' + x0Range.saRec.toFixed(2) + ' mm＜许用 ' + x0Range.saMin.toFixed(2)
+            + '），即两侧渐开线在齿顶圆内相交（齿顶交错）。下方刀坯/中心距仅为理论包络值，<b>不能据此做刀</b>。'
+            + '实际须由刀具厂采用<b>变模数变压力角</b>（保持基圆齿距不变，取大径附近任意圆为新设计基准）或<b>齿顶凸角/全圆角</b>等特殊方法设计，必要时复核图纸齿根高，请工程师人工特殊设计后再加工。</div>'
+          : ((x0Range.x0max - x0Range.x0min < 0.02)
+            ? '<div class="param-item" style="grid-column:1/-1;color:#b91c1c;font-weight:700;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:8px 10px;">🛑 x₀ 许用窗口宽度仅 ' + (x0Range.x0max - x0Range.x0min).toFixed(3) + '（顶切下限与齿顶变尖上限几乎重合）：此压力角/齿数组合下插齿刀几何上几乎不可行，推荐值仅为理论极限点。建议增大工件齿数/正变位，或改用拉削、更换更大压力角，请工程师复核后再做刀。</div>'
+            : '')}
       `;
       // 跨棒距 M 公差带判定 + 侧隙识别（v0.29C；P0/P1 用例3 升级防呆与分级）
       const _srcInt = sInput !== null ? '分圆弧齿厚 s' : (isInternal && EInput !== null ? '齿槽宽 E' : (MInput !== null ? '棒间距 M' : '名义变位'));
@@ -5761,21 +6128,63 @@ function _doCalculate() {
   }
 
   // ⑧ 齿顶倒棱/修缘推荐（半切顶）
-  // 依据：c=0.1m（径向深度）、a=0.09m（圆周宽度），成都工具研究所标准推荐；
-  //   用户采纳/手填倒角深（tipChamferC）时以其为准，圆周宽度按 a=0.9c 保持比例。
-  const chamferCInput = getLen('tipChamferC');          // 未采纳/未填 → null
-  const chamferC = chamferCInput !== null ? chamferCInput : 0.1 * m;
-  const chamferA = chamferC * 0.9;                      // 圆周宽度，保持 c:a=0.1:0.09
-  const chamferAngle = Math.atan2(chamferC, chamferA) * 180 / Math.PI; // 约48°
-  document.getElementById('chamferDepth').textContent = chamferC.toFixed(2)
-    + ' mm' + (chamferCInput !== null ? '（已确认）' : '（=0.1m·经验默认，需按图纸核对）');
-  document.getElementById('chamferWidth').textContent = chamferA.toFixed(2) + ' mm（=0.9c）';
-  document.getElementById('chamferAngle').textContent = '约' + chamferAngle.toFixed(0) + '°';
+  // 角度基准（与技术方案 3.20.3 倒角数据模型一致）：chamferC=H 径向高，chamferA=W 沿齿向
+  //   （端面圆周展开）宽，β=倒角面相对齿向(端面)夹角，tanβ=H/W，故用 atan2(H,W)；β 不是相对径向线的角。
+  // 依据：H=0.1m（径向深度）、W=0.09m（齿向宽），成都工具研究所标准推荐；
+  //   用户采纳/手填倒角深（tipChamferC）时以其为准，齿向宽按 W=0.9H 保持比例。
+  //   此为经验默认，角度/宽高须按工件图纸核对（如用例六 35°/宽0.4，成品 0.4×0.4=45°）。
+  // v1.2.2迭代补充：无倒角显式选项 + 三参数β/W/H（给二算一、冲突报错）优先于旧单参数c。
+  //   勾选「无倒角」→ 不渲染倒角；否则三参数≥2项时 resolveChamfer 定稿；仅1项时回退旧 tipChamferC；全空用 0.1m 默认。
+  const chamferNone = document.getElementById('chamferNone') && document.getElementById('chamferNone').checked;
+  const cBeta = getLen('chamferBeta'), cW = getLen('chamferW'), cH = getLen('chamferH');
+  const cTriCount = [cBeta !== null, cW !== null, cH !== null].filter(Boolean).length;
+  const chamferCInput = getLen('tipChamferC');          // 未采纳/未填 → null（旧单参数，仅回退用）
+  let chamferC = null, chamferA = null, chamferAngle = null;
+  if (chamferNone) {
+    chamferC = 0; chamferA = 0; chamferAngle = 0;
+  } else if (cTriCount >= 2) {
+    const rc = resolveChamfer({ beta: cBeta, W: cW, H: cH });
+    if (rc.ok) { chamferC = rc.H; chamferA = rc.W; chamferAngle = rc.beta; }
+    // 冲突：rc.ok=false 时保持 null，走下方旧单参数回退并展示原提示（不静默）
+  }
+  if (chamferC === null) {
+    chamferC = chamferCInput !== null ? chamferCInput : 0.1 * m;   // H 径向高
+    chamferA = chamferC * 0.9;                            // W 齿向宽，保持 H:W=0.1:0.09
+    chamferAngle = Math.atan2(chamferC, chamferA) * 180 / Math.PI; // β≈48°，相对齿向
+  }
+  // v1.2.2 基圆校验：用修正齿形角算实际基圆（单一数据源），以刀齿根圆半径（倒角刃位置的保守上界）
+  //   判断倒角刃是否落基圆以下；落基圆以下则显式提示并给灵活设计，不静默。
+  let chamferBaseWarn = '';
+  if (isInternal && best && best.d0) {
+    const _alphaO = correctedProfileAngle(alphaDeg);
+    const _rb = (best.d0 / 2) * Math.cos(_alphaO * Math.PI / 180);
+    const _rF0 = best.d0 / 2 - 1.25 * m;     // 刀齿根圆（hf0=1.25m），倒角刃在其处或更靠内
+    const edgeCheck = checkChamferEdge(_rb, _rF0);
+    if (edgeCheck.belowBase) {
+      chamferBaseWarn = '⚠️ 检测到倒角切削刃落基圆以下（基圆 r' + _rb.toFixed(2)
+        + '，齿根圆 r' + _rF0.toFixed(2) + '，保守差 ' + edgeCheck.gap.toFixed(2)
+        + 'mm），该区域渐开线计算已不准确。建议灵活刀具设计：倒角按 45°（宽' + (0.1 * m).toFixed(1)
+        + '×高' + (0.1 * m).toFixed(1) + '）工程化，取消按理论齿顶倒角，并在图纸上确认。';
+    }
+  }
+  if (chamferNone) {
+    document.getElementById('chamferDepth').textContent = '无（图纸无齿顶修形）';
+    document.getElementById('chamferWidth').textContent = '—';
+    document.getElementById('chamferAngle').textContent = '—';
+  } else {
+    document.getElementById('chamferDepth').textContent = chamferC.toFixed(2)
+      + ' mm' + (chamferCInput !== null ? '（已确认）' : '（=0.1m·经验默认，需按图纸核对）');
+    document.getElementById('chamferWidth').textContent = chamferA.toFixed(2) + ' mm（=0.9c）';
+    document.getElementById('chamferAngle').textContent = '约' + chamferAngle.toFixed(0) + '°';
+  }
   document.getElementById('chamferMethod').innerHTML =
-    isInternal ? '半切顶插齿刀一次切成（刀齿根填充）' : '半切顶滚刀/插齿刀一次切成';
+    (chamferBaseWarn ? '<div style="color:#c0392b;margin-bottom:4px">' + chamferBaseWarn + '</div>' : '')
+    + (isInternal ? '半切顶插齿刀一次切成（刀齿根填充）' : '半切顶滚刀/插齿刀一次切成');
 
   // ⑦ 非标模数改制计算（刀体结构参考标准档，齿形按非标m磨制）
-  if (best && best.isNonStandard) {
+  // 仅适用于"复用固定外径旧刀体改制"（best.da0 为标准档固定值）；v1.2.2 定制刀主导时
+  // best 是全新定制刀（isCustom、da0=null 走包络），无参考刀体外径，本卡片不适用，落到 else 隐藏。
+  if (best && best.isNonStandard && best.da0) {
     const da0std = best.da0;                       // 参考标准刀体外径（刀坯最大外径）
     const ha0 = best.ha0 || 1.25;                  // 刀具齿顶高系数（标准插齿刀1.25）
     // 刀坯外径硬约束：改制后新刀齿顶圆 = z0'·m + 2·ha0·m ≤ 刀体外径（刀体只能磨小不能放大）
@@ -5971,6 +6380,8 @@ function _doCalculate() {
     strip.style.display = '';
   }
   updateSummaryStrip(best, bestShaperDesign);
+  // v1.2.2 批次4：插齿刀报价卡（毛胚成本×2.2/2.5 双公式；高度=锥柄L/碗形B）
+  renderShaperQuote(best, bestShaperDesign);
 
   // R11：新结果淡入高亮
   document.getElementById('result').classList.add('show');
@@ -5986,8 +6397,20 @@ function _doCalculate() {
  *    内容变了（新增修复）就再弹一次，内容没变不再打扰。
  *  - 跨版本：用户上次看到版本之后新发布的所有版本，连同未发布内容一并展示。
  */
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.2.3';
 const RELEASED_LOG = [
+  { version:'1.2.3', date:'2026-12-01', features:[], fixes:[
+      '非 DIN 内齿（GB/T 1356/GB/T 3478）大径小径改“变位口径”：小径=d−2m(ha+x)、大径=d+2m(hf−x)，x=0 与旧公式完全一致；修复大负变位内齿大径偏小约 2m|x|、刀坯/齿顶厚/干涉判据失真',
+      '修复非标改制卡片对定制刀（da0=null 走包络）报 TypeError；Polder 判据修正内齿齿顶圆减号符号并区分名义几何变位与实际啮合变位 xMesh',
+      '修复齿顶变尖二分边界缺陷（搜索下限 −0.3→−0.5），新增齿顶厚可行性检测：包络到工件大径时齿顶厚为负（齿顶交错）则强警告“标准渐开线刀无法加工，需变模数变压力角/齿顶凸角特殊设计”，不再静默输出物理不成立的刀',
+    ]},
+  { version:'1.2.2', date:'2026-11-24', features:[
+      '插齿刀/滚刀报价卡（毛胚成本双公式：毛胚直径=成品外径×105%、高度×104%，体积 π·(D/2)²·H×密度8.15，报价①=成本×2.2、②=成本×2.5；材料 6542=100 元/kg、M35=140 元/kg，单价可编辑）',
+      '高级选项新增「临界裕量 Δ」（定制刀候选判据 z2min+Δ，默认 0 保持零裕量临界现状）；小模数定制刀（d0<45）结构口径改锥柄（φ25/φ38，高度口径用锥柄总长 L）',
+      '倒角识别与三参数算法（角度/宽/高+R）、修正齿形角基圆、定制刀主导（删除现货主导）、z2min 动态计算与零裕量、基圆以下倒角校验',
+    ], fixes:[
+      '选刀全部收敛为碗形（用户拍板：盘形不做）——移除盘形小档遍历、DIN 盘形档、φ160/200 定制盘形兜底与盘形折叠块；锥柄 φ25/38 保留（小内径工件物理必需）',
+    ]},
   { version:'1.2.1', date:'2026-11-19', features:[], fixes:[
       '滚刀齿根高 hf₀ 补顶隙档（全齿高恢复 2.5m）；螺旋升角 γ 改精确 atan；滚刀配对改按标准号判定（GB/T 3478.1 / DIN 5480）',
       '滚刀模式接入测量反推：分圆弧齿厚 s / 跨棒距 M / 公法线 Wk 任一输入即反推实际变位 x₁，跨齿数 k 优先取用户输入',
@@ -6062,8 +6485,7 @@ const RELEASED_LOG = [
       '修复公法线填反时变位静默回退',
     ]},
 ];
-const PENDING_LOG = { version:'1.2.1', date:'2026-11-19', features:[], fixes:[
-] };
+const PENDING_LOG = null; // v1.2.3 已发布：待发布内容已转入 RELEASED_LOG（清 P3）
 
 function _verParts(v){
   var m = String(v).replace(/[^0-9.]/g,'').split('.').map(function(n){return parseInt(n||'0',10);});
